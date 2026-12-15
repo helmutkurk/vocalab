@@ -126,3 +126,36 @@ footer p { margin: 0 0 8px; }
   button, select, .card { border: 1px solid ButtonText; }
   :focus-visible { outline-color: Highlight; }
 }
+
+.mode-list, .review-shortcuts, .settings-actions { display: grid; gap: 12px; }
+.mode-button { width: 100%; text-align: left; }
+.mode-button span, .mode-button small { display: block; }
+.mode-button small { font-size: 0.8125rem; font-weight: 400; margin-top: 4px; }
+.review-shortcuts { margin-top: 20px; }
+.settings { border-top: 1px solid var(--soft-border); margin-top: 28px; padding-top: 12px; }
+.settings summary { cursor: pointer; min-height: 44px; padding-block: 10px; font-weight: 600; }
+.settings-actions { margin-top: 16px; }
+.settings-actions label { margin: 4px 0 -8px; }
+input[type="file"] { width: 100%; min-width: 0; min-height: 48px; font: inherit; font-size: 0.875rem; }
+input::file-selector-button { min-height: 44px; cursor: pointer; margin-right: 8px; }
+.reset-confirmation { border: 1px solid var(--border); border-radius: 8px; margin-top: 16px; padding: 16px; }
+.reset-confirmation button { width: 100%; margin-top: 8px; }
+.ratings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 16px; }
+.rating { min-width: 0; min-height: 64px; padding: 8px 2px; font-size: 0.8125rem; }
+.rating span, .rating small { display: block; }
+.rating small { font-size: 0.75rem; font-weight: 400; margin-top: 4px; }
+.rating.again { background: #f6e9ed; color: #782f43; border-color: #965769; }
+.rating.hard { background: #f3ecdf; color: #684c21; border-color: #917548; }
+.rating.good { background: #e8efe9; color: #315b41; border-color: #5b7d64; }
+.rating.easy { background: #e7edf5; color: #315574; border-color: #5a7996; }
+.rating-summary { padding-left: 24px; margin-block: 24px; }
+.session-heading h2, .progress-row p { overflow-wrap: anywhere; }
+@media (prefers-color-scheme: dark) {
+  .rating.again { background: #3d2830; color: #f0b4c2; border-color: #b7808e; }
+  .rating.hard { background: #393024; color: #e7c78e; border-color: #a78d62; }
+  .rating.good { background: #24372c; color: #a8d6b7; border-color: #7b9d85; }
+  .rating.easy { background: #25323e; color: #a9cee9; border-color: #7c9bb3; }
+}
+@media (forced-colors: active) {
+  .rating { color: ButtonText; background: ButtonFace; border-color: ButtonText; }
+}

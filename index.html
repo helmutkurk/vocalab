@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#faf8f4" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#191b1e" media="(prefers-color-scheme: dark)">
     <meta name="apple-mobile-web-app-title" content="vocaLab">
-    <meta name="description" content="Diez palabras para ampliar tu vocabulario en inglés, español o alemán.">
+    <meta name="description" content="Vocabulario por ámbitos y repaso espaciado en inglés, español y alemán.">
     <title>vocaLab</title>
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -22,8 +22,8 @@
       </header>
       <main id="main">
         <section id="home" aria-labelledby="home-title">
-          <h2 id="home-title">Diez palabras. A tu ritmo.</h2>
-          <p class="intro">Elige un idioma y descubre sus palabras, definiciones y ejemplos.</p>
+          <h2 id="home-title" tabindex="-1">Palabras. A tu ritmo.</h2>
+          <p class="intro">Elige un idioma y un ámbito para aprender o repasar.</p>
           <div class="field">
             <label for="language">Idioma del vocabulario</label>
             <select id="language">
@@ -34,17 +34,45 @@
           </div>
           <p id="load-status" class="load-status" role="status" aria-atomic="true">Cargando vocabulario…</p>
           <button id="retry" class="secondary" type="button" hidden>Reintentar</button>
-          <button id="start" class="primary full-width" type="button" disabled>Nueva sesión (10 palabras)</button>
-          <p class="hint">Cada sesión reúne una selección aleatoria, sin palabras repetidas.</p>
+          <div class="field">
+            <label for="session-size">Palabras por sesión</label>
+            <select id="session-size">
+              <option value="10">10 palabras</option>
+              <option value="20">20 palabras</option>
+              <option value="30">30 palabras</option>
+            </select>
+          </div>
+          <div id="modes" class="mode-list" role="group" aria-label="Ámbitos de vocabulario"></div>
+          <div class="review-shortcuts" role="group" aria-label="Repasos">
+            <button id="pending" class="secondary" type="button" disabled>Repaso pendiente (0)</button>
+            <button id="difficult" class="secondary" type="button" disabled>Difíciles (0)</button>
+          </div>
+          <p class="hint">Primero las vencidas, después las nuevas. Las palabras pueden pertenecer a varios ámbitos.</p>
+          <details id="settings" class="settings">
+            <summary>Ajustes y progreso</summary>
+            <p class="hint">El progreso se guarda en este dispositivo. Expórtalo para conservar una copia o llevarlo a otro.</p>
+            <div class="settings-actions">
+              <button id="export-progress" class="secondary" type="button">Exportar progreso</button>
+              <label for="import-progress">Importar progreso (JSON)</label>
+              <input id="import-progress" type="file" accept="application/json,.json">
+              <button id="reset-progress" class="text-button" type="button" aria-controls="reset-confirmation">Reiniciar progreso</button>
+            </div>
+            <div id="reset-confirmation" class="reset-confirmation" role="group" aria-labelledby="reset-question" hidden>
+              <p id="reset-question">¿Borrar todo el progreso de los tres idiomas en este dispositivo? Esta acción no se puede deshacer.</p>
+              <button id="cancel-reset" class="secondary" type="button">Cancelar</button>
+              <button id="confirm-reset" class="primary" type="button">Sí, borrar progreso</button>
+            </div>
+          </details>
+          <p id="storage-status" class="hint" role="status" aria-atomic="true"></p>
         </section>
 
         <section id="session" aria-labelledby="session-title" hidden>
           <div class="session-heading">
             <h2 id="session-title">Tu sesión <span id="session-language"></span></h2>
-            <button id="exit" class="text-button" type="button">Salir al inicio</button>
+            <button id="exit" class="text-button" type="button">Volver a modos</button>
           </div>
           <div class="progress-row">
-            <p id="counter" class="counter" aria-label="Progreso de la sesión">1 / 10</p>
+            <p id="counter" class="counter" aria-label="Progreso de la sesión">0 restantes</p>
             <p id="side-label" class="side-label">Palabra</p>
           </div>
           <article id="card" class="card" role="group" tabindex="0" aria-label="Tarjeta de vocabulario" aria-describedby="card-help">
@@ -63,17 +91,23 @@
             <button id="flip" class="primary" type="button" aria-controls="front back">Voltear</button>
             <button id="next" class="secondary" type="button">Siguiente</button>
           </nav>
-          <p id="card-help" class="hint">Toca la tarjeta para voltearla. Con teclado: Espacio para voltear y ← → para navegar.</p>
+          <div id="ratings" class="ratings" role="group" aria-label="Calificar recuerdo" hidden>
+            <button id="rate-1" class="rating again" type="button" disabled><span>Otra vez</span><small id="interval-1"></small></button>
+            <button id="rate-2" class="rating hard" type="button" disabled><span>Difícil</span><small id="interval-2"></small></button>
+            <button id="rate-3" class="rating good" type="button" disabled><span>Bien</span><small id="interval-3"></small></button>
+            <button id="rate-4" class="rating easy" type="button" disabled><span>Fácil</span><small id="interval-4"></small></button>
+          </div>
+          <p id="history-status" class="hint" role="status"></p>
+          <p id="card-help" class="hint">Toca la tarjeta o pulsa Espacio para voltear. Tras voltear, 1–4 califican. ← → recorren lo ya visto; Anterior solo permite consultar.</p>
         </section>
 
         <section id="finished" aria-labelledby="finished-title" hidden>
           <p class="eyebrow">Sesión completada</p>
-          <h2 id="finished-title" tabindex="-1">Una pausa. O diez palabras más.</h2>
+          <h2 id="finished-title" tabindex="-1">Un paso más en tu vocabulario.</h2>
           <p id="finished-message" class="intro"></p>
+          <ul id="rating-summary" class="rating-summary"></ul>
           <div class="finish-actions">
-            <button id="repeat" class="primary" type="button">Repetir</button>
-            <button id="new-session" class="secondary" type="button">Nueva sesión</button>
-            <button id="change-language" class="text-button" type="button">Cambiar idioma</button>
+            <button id="back-to-modes" class="primary" type="button">Volver a modos</button>
           </div>
         </section>
         <p id="announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
