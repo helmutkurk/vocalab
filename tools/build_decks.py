@@ -4,7 +4,6 @@
 Standard library only; never executes source data.
 Default dates and seeded SHA-256 ordering make identical inputs reproducible.
 Incomplete downloads require --allow-partial; final builds require LANG.done.
-V2 modes and editorial lemma lists: Codex, 2026-12-14.
 """
 
 import argparse
@@ -352,7 +351,7 @@ def senses(entry, lang, references, scoped=False):
     return result if scoped else result[:3]
 
 
-# Codex, 2026-12-14. Match whole source labels, never substring "law" in
+# Match whole source labels, never substring "law" in
 # unrelated categories or page-wide translation categories with _dis weights.
 MODES = ("general", "refinado", "tecnologia", "negocios", "economia", "derecho", "medicina", "etiqueta")
 MODE_LABELS = {
