@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#faf8f4" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#191b1e" media="(prefers-color-scheme: dark)">
+    <meta name="apple-mobile-web-app-title" content="vocaLab">
+    <meta name="description" content="Diez palabras para ampliar tu vocabulario en inglés, español o alemán.">
+    <title>vocaLab</title>
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="stylesheet" href="./css/styles.css">
+    <script src="./js/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Saltar al contenido</a>
+    <div class="app">
+      <header class="masthead">
+        <h1>voca<span>Lab</span></h1>
+      </header>
+      <main id="main">
+        <section id="home" aria-labelledby="home-title">
+          <h2 id="home-title">Diez palabras. A tu ritmo.</h2>
+          <p class="intro">Elige un idioma y descubre sus palabras, definiciones y ejemplos.</p>
+          <div class="field">
+            <label for="language">Idioma del vocabulario</label>
+            <select id="language">
+              <option value="en">EN · Inglés</option>
+              <option value="es">ES · Español</option>
+              <option value="de">DE · Alemán</option>
+            </select>
+          </div>
+          <p id="load-status" class="load-status" role="status" aria-atomic="true">Cargando vocabulario…</p>
+          <button id="retry" class="secondary" type="button" hidden>Reintentar</button>
+          <button id="start" class="primary full-width" type="button" disabled>Nueva sesión (10 palabras)</button>
+          <p class="hint">Cada sesión reúne una selección aleatoria, sin palabras repetidas.</p>
+        </section>
+
+        <section id="session" aria-labelledby="session-title" hidden>
+          <div class="session-heading">
+            <h2 id="session-title">Tu sesión <span id="session-language"></span></h2>
+            <button id="exit" class="text-button" type="button">Salir al inicio</button>
+          </div>
+          <div class="progress-row">
+            <p id="counter" class="counter" aria-label="Progreso de la sesión">1 / 10</p>
+            <p id="side-label" class="side-label">Palabra</p>
+          </div>
+          <article id="card" class="card" role="group" tabindex="0" aria-label="Tarjeta de vocabulario" aria-describedby="card-help">
+            <div id="front" class="card-face front">
+              <h3 id="headword" class="headword"></h3>
+              <p id="ipa" class="ipa"></p>
+              <p id="pos" class="pos"></p>
+            </div>
+            <div id="back" class="card-face back" hidden inert>
+              <h3 id="back-headword" class="back-headword"></h3>
+              <ol id="senses" class="senses"></ol>
+            </div>
+          </article>
+          <nav class="card-controls" aria-label="Controles de la tarjeta">
+            <button id="previous" class="secondary" type="button">Anterior</button>
+            <button id="flip" class="primary" type="button" aria-controls="front back">Voltear</button>
+            <button id="next" class="secondary" type="button">Siguiente</button>
+          </nav>
+          <p id="card-help" class="hint">Toca la tarjeta para voltearla. Con teclado: Espacio para voltear y ← → para navegar.</p>
+        </section>
+
+        <section id="finished" aria-labelledby="finished-title" hidden>
+          <p class="eyebrow">Sesión completada</p>
+          <h2 id="finished-title" tabindex="-1">Una pausa. O diez palabras más.</h2>
+          <p id="finished-message" class="intro"></p>
+          <div class="finish-actions">
+            <button id="repeat" class="primary" type="button">Repetir</button>
+            <button id="new-session" class="secondary" type="button">Nueva sesión</button>
+            <button id="change-language" class="text-button" type="button">Cambiar idioma</button>
+          </div>
+        </section>
+        <p id="announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
+      </main>
+      <footer>
+        <p id="offline-status" class="offline-status" role="status"></p>
+        <p class="credits">Datos: <a href="./data/ATTRIBUTION.md">fuentes y licencia CC BY-SA</a>.</p>
+      </footer>
+    </div>
+    <noscript><p class="noscript">Activa JavaScript para cargar el vocabulario y usar las tarjetas.</p></noscript>
+  </body>
+</html>
