@@ -239,6 +239,83 @@ def forms(entry):
     return variants
 
 
+def glosses_of(sense):
+    return list(dict.fromkeys(clean(g) for g in sense.get("glosses", []) if clean(g)))
+
+
+def definition_of(glosses, lang):
+    # A self-contained leaf avoids repeating a dictionary's list heading.
+    return (glosses[-1] if lang == "en" and len(glosses) > 1
+            and re.match(r"^(?:An?|The|To|One|Someone|Somebody|Something|Any|Having|Being|Without|Not)\b", glosses[-1])
+            else " ".join(glosses))
+
+
+# Artículo y plural (solo alemán). Nunca se deducen por la terminación.
+ARTICLES = ("der", "die", "das")
+GENDERS = {"masculine": "der", "feminine": "die", "neuter": "das"}
+
+
+def record_noun(evidence, entry):
+    """Anota artículo y plural de una entrada bajo cada una de sus definiciones.
+
+    evidence[lema][definición] acumula (artículo, plural, solo_plural). Artículo None
+    significa desconocido; plural None, desconocido; plural False, sin plural.
+    """
+    word = entry.get("word", "")
+    entry_forms = entry.get("forms") or []
+    nominative = lambda f, number: set(f.get("tags", [])) == {"nominative", number}
+    plain = lambda f: not f.get("raw_tags") and not bad(f)
+    articles = {GENDERS[t] for t in entry.get("tags") or [] if t in GENDERS}
+    articles |= {f["article"] for f in entry_forms
+                 if nominative(f, "singular") and plain(f) and f.get("article") in ARTICLES}
+    # Adjetivos sustantivados: «Angestellter» es «der Angestellte», no «der Angestellter».
+    declined = [f.get("form", "").split(" ", 1) for f in entry_forms if nominative(f, "singular")]
+    if any(len(x) == 2 and x[0] in ARTICLES and x[1] != word for x in declined):
+        articles = set()
+    article = "/".join(a for a in ARTICLES if a in articles) or None
+    plurals = list(dict.fromkeys(
+        clean(f.get("form", "")) for f in entry_forms
+        if nominative(f, "plural") and plain(f) and f.get("article") == "die"
+        and re.fullmatch(r"[^\W\d_]+(?:[- ][^\W\d_]+)*", clean(f.get("form", "")))))
+    plural_only = (not articles and plurals[:1] == [word]
+                   and not any("singular" in f.get("tags", []) for f in entry_forms))
+    if plural_only:
+        article = "die"
+    by_definition = evidence.setdefault(norm(word), {})
+    for sense in entry.get("senses", []):
+        definition = definition_of(glosses_of(sense), "de") if glosses_of(sense) else ""
+        # Si la fuente indica «Plural »Bande«:» en la acepción, manda sobre el primero.
+        stated = [x for x in re.findall(r"Plural(?:e)? »([^«]+)«", definition) if x in plurals]
+        if "no-plural" in sense.get("tags", []):
+            plural = False
+        else:
+            plural = stated[-1] if stated else plurals[0] if plurals else None
+        by_definition.setdefault(definition, []).append((article, plural, plural_only))
+
+
+def noun_fields(word, senses_shown, evidence):
+    """Campos opcionales que valen para TODAS las acepciones mostradas."""
+    by_definition = evidence.get(norm(word), {})
+    infos = []
+    for sense in senses_shown:
+        found = by_definition.get(sense["definition"])
+        if not found:
+            return {}
+        infos += found
+    result = {}
+    articles = {article for article, _, _ in infos}
+    if len(articles) == 1 and None not in articles:
+        result["article"] = articles.pop()
+    plurals = {plural for _, plural, _ in infos if plural is not False}
+    if len(plurals) == 1 and None not in plurals:
+        result["plural"] = plurals.pop()
+    if all(only for _, _, only in infos) and len(result) == 2:
+        result["pluralOnly"] = True
+    elif any(only for _, _, only in infos):
+        return {}
+    return result
+
+
 def senses(entry, lang, references, scoped=False):
     variants = forms(entry)
     result = []
@@ -248,13 +325,10 @@ def senses(entry, lang, references, scoped=False):
         if any(re.search(r"\b(?:wie|unter|bei|siehe|sense|acepción|sentido|véase)\s*\[\d|\b(?:sense|acepción|Bedeutung)\s+\d", g, re.I)
                for g in sense.get("glosses", [])):
             continue
-        glosses = list(dict.fromkeys(clean(g) for g in sense.get("glosses", []) if clean(g)))
+        glosses = glosses_of(sense)
         if not glosses or any(REFERENCE.search(g) for g in glosses):
             continue
-        # A self-contained leaf avoids repeating a dictionary's list heading.
-        definition = (glosses[-1] if lang == "en" and len(glosses) > 1
-                      and re.match(r"^(?:An?|The|To|One|Someone|Somebody|Something|Any|Having|Being|Without|Not)\b", glosses[-1])
-                      else " ".join(glosses))
+        definition = definition_of(glosses, lang)
         if re.search(r"\b(?:particularly|especially|including|insbesondere|especialmente)\s*[:,;]?$", definition, re.I):
             continue
         if len(definition) < 120 and re.search(rf"\b{re.escape(norm(entry['word']))}\b", norm(definition)):
@@ -667,7 +741,12 @@ def validate(deck, lang, count):
     assert deck["source"] == SOURCE
     ids = set()
     for word in deck["words"]:
-        assert set(word) == {"id", "word", "ipa", "pos", "senses", "modes"}
+        extra = {"article", "plural", "pluralOnly"} if lang == "de" and word["pos"] == "Substantiv" else set()
+        assert set(word) - extra == {"id", "word", "ipa", "pos", "senses", "modes"}
+        assert "article" not in word or re.fullmatch(r"der(/die)?(/das)?|die(/das)?|das", word["article"])
+        assert "plural" not in word or word["plural"].strip()
+        assert "pluralOnly" not in word or (word["pluralOnly"] is True and word["article"] == "die"
+                                            and word["plural"] == word["word"])
         assert 1 <= len(word["modes"]) == len(set(word["modes"])) <= len(MODES)
         assert set(word["modes"]) <= set(MODES)
         assert word["id"] == f"{lang}-{word['word'].lower()}" and word["id"] not in ids
@@ -702,6 +781,7 @@ def build(args, lang):
     scoped_common = set()
     scoped_homographs = set()
     scoped_proper = set()
+    nouns = {}
     curated = load_curated(args.curated_dir, lang)
     curated_all = set().union(*curated.values())
     for entry in records(path, None, complete, stats):
@@ -728,6 +808,10 @@ def build(args, lang):
                 base = norm(link.get("word", ""))
                 if base != key and ranks.get(base, args.rank_max + 1) < rank:
                     scoped_homographs.add(key)
+        if (lang == "de" and pos == "noun" and not bad(entry)
+                and (key in ranks or key in curated_all or any(
+                    scope_labels(sense) & ACCEPTED_LABELS for sense in entry.get("senses", [])))):
+            record_noun(nouns, entry)
         if (pos in POS[lang] and not bad(entry)
                 and scope_lexical(word, lang, key in curated_all)
                 and (lang != "de" or pos != "noun" or word[0].isupper())
@@ -829,6 +913,8 @@ def build(args, lang):
                     if sense not in item["senses"] and len(item["senses"]) < 3:
                         item["senses"].append(sense)
         item["modes"] = [mode for mode in MODES if mode in modes]
+        if lang == "de" and item["pos"] == POS[lang]["noun"]:
+            item.update(noun_fields(item["word"], item["senses"], nouns))
         words.append(item)
     words.sort(key=lambda w: norm(w["word"]))
     counts = {mode: sum(mode in word["modes"] for word in words) for mode in MODES}

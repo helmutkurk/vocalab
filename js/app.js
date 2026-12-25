@@ -14,6 +14,7 @@ const MODE_NAMES = Object.freeze({
 });
 const RATING_NAMES = ["Otra vez", "Difícil", "Bien", "Fácil"];
 const PROGRESS_KEY = "vocalab-progress-v1";
+const ARTICLE_PATTERN = /^(?:der(?:\/die)?(?:\/das)?|die(?:\/das)?|das)$/u;
 
 function scheduleReview(previous, rating, now) {
   if (![1, 2, 3, 4].includes(rating)) throw new Error("Calificación incorrecta.");
@@ -115,8 +116,48 @@ function mergeProgress(current, incoming) {
   return merged;
 }
 
+function validateDeck(data, lang) {
+  if (!data || data.lang !== lang || !Array.isArray(data.words) || !data.words.length) {
+    throw new Error("Mazo vacío o formato incorrecto.");
+  }
+  const ids = new Set();
+  const lemmas = new Set();
+  const validText = (value) => typeof value === "string" && value.trim().length > 0;
+  for (const word of data.words) {
+    if (!word || !validText(word.id) || !validText(word.word) ||
+        typeof word.ipa !== "string" || !validText(word.pos) ||
+        !Array.isArray(word.senses) || word.senses.length < 1 || word.senses.length > 3 ||
+        word.senses.some((sense) => !sense || !validText(sense.definition) ||
+          !Array.isArray(sense.examples) || !sense.examples.every(validText))) {
+      throw new Error("Una entrada no cumple el formato del vocabulario.");
+    }
+    if (word.modes !== undefined && (!Array.isArray(word.modes) || !word.modes.length ||
+        word.modes.some((mode) => !Object.hasOwn(MODE_NAMES, mode)))) {
+      throw new Error("Ámbito de vocabulario incorrecto.");
+    }
+    if ((word.article !== undefined && !ARTICLE_PATTERN.test(word.article)) ||
+        (word.plural !== undefined && !validText(word.plural)) ||
+        (word.pluralOnly !== undefined && (word.pluralOnly !== true || word.article !== "die" || word.plural !== word.word))) {
+      throw new Error("Artículo o plural incorrecto.");
+    }
+    const lemma = word.word.trim().normalize("NFC").toLocaleLowerCase(lang);
+    if (ids.has(word.id) || lemmas.has(lemma)) throw new Error("El mazo contiene palabras repetidas.");
+    ids.add(word.id);
+    lemmas.add(lemma);
+  }
+  return data.words;
+}
+
+// Campos opcionales del mazo alemán; sin datos se muestra solo la palabra.
+function grammarLabels(word) {
+  return {
+    headword: word.article ? `${word.article} ${word.word}` : word.word,
+    plural: word.pluralOnly ? "Solo plural" : word.plural ? `Pl. ${word.plural}` : "",
+  };
+}
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { scheduleReview, intervalLabel, wordModes, modeCounts, selectSession, validateProgress, mergeProgress };
+  module.exports = { scheduleReview, intervalLabel, wordModes, modeCounts, selectSession, validateProgress, mergeProgress, validateDeck, grammarLabels };
 } else {
 (() => {
   const LANGUAGE_NAMES = { en: "inglés", es: "español", de: "alemán" };
@@ -128,7 +169,7 @@ if (typeof module !== "undefined" && module.exports) {
     "storage-status", "export-progress", "import-progress", "reset-progress", "reset-confirmation",
     "cancel-reset", "confirm-reset", "rating-summary", "back-to-modes",
     "rate-1", "rate-2", "rate-3", "rate-4", "interval-1", "interval-2", "interval-3", "interval-4",
-    "card", "front", "back", "headword", "ipa", "pos", "back-headword", "senses",
+    "card", "front", "back", "headword", "ipa", "pos", "back-headword", "grammar", "senses",
     "counter", "side-label", "previous", "flip", "next", "exit", "session-language",
     "finished-title", "finished-message", "action-bar",
     "announcement", "offline-status",
@@ -187,33 +228,6 @@ if (typeof module !== "undefined" && module.exports) {
     for (const id of ["home", "session", "finished"]) ui[id].hidden = id !== name;
     document.documentElement.classList.toggle("in-session", name === "session");
     window.scrollTo(0, 0);
-  }
-
-  function validateDeck(data, lang) {
-    if (!data || data.lang !== lang || !Array.isArray(data.words) || !data.words.length) {
-      throw new Error("Mazo vacío o formato incorrecto.");
-    }
-    const ids = new Set();
-    const lemmas = new Set();
-    const validText = (value) => typeof value === "string" && value.trim().length > 0;
-    for (const word of data.words) {
-      if (!word || !validText(word.id) || !validText(word.word) ||
-          typeof word.ipa !== "string" || !validText(word.pos) ||
-          !Array.isArray(word.senses) || word.senses.length < 1 || word.senses.length > 3 ||
-          word.senses.some((sense) => !sense || !validText(sense.definition) ||
-            !Array.isArray(sense.examples) || !sense.examples.every(validText))) {
-        throw new Error("Una entrada no cumple el formato del vocabulario.");
-      }
-      if (word.modes !== undefined && (!Array.isArray(word.modes) || !word.modes.length ||
-          word.modes.some((mode) => !Object.hasOwn(MODE_NAMES, mode)))) {
-        throw new Error("Ámbito de vocabulario incorrecto.");
-      }
-      const lemma = word.word.trim().normalize("NFC").toLocaleLowerCase(lang);
-      if (ids.has(word.id) || lemmas.has(lemma)) throw new Error("El mazo contiene palabras repetidas.");
-      ids.add(word.id);
-      lemmas.add(lemma);
-    }
-    return data.words;
   }
 
   async function loadDeck() {
@@ -313,7 +327,10 @@ if (typeof module !== "undefined" && module.exports) {
     ui.ipa.textContent = word.ipa;
     ui.ipa.hidden = word.ipa.trim() === "";
     ui.pos.textContent = word.pos;
-    ui["back-headword"].textContent = word.word;
+    const grammar = grammarLabels(word);
+    ui["back-headword"].textContent = grammar.headword;
+    ui.grammar.textContent = grammar.plural;
+    ui.grammar.hidden = grammar.plural === "";
     ui.senses.replaceChildren();
     for (const sense of word.senses) {
       const item = document.createElement("li");
