@@ -66,4 +66,4 @@ Al publicar cambios, incrementa `VERSION` en `sw.js`. La instalación descarga e
 
 ## Licencias y autoría
 
-Código e iconos originales: MIT, texto en `LICENSE`. Datos: CC BY-SA; consulta `data/ATTRIBUTION.md` para las fuentes, versiones aplicables y atribuciones. La licencia MIT del código no sustituye la licencia de los datos.
+Código e iconos originales: MIT, texto en `LICENSE`. Datos: Wiktionary en inglés, español y alemán, extraídos con Wiktextract (kaikki.org) y modificados, con licencia CC BY-SA; consulta `data/ATTRIBUTION.md` para las fuentes, versiones aplicables y atribuciones. La licencia MIT del código no sustituye la licencia de los datos.
