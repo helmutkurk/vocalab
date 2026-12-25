@@ -156,8 +156,24 @@ function grammarLabels(word) {
   };
 }
 
+// Práctica inversa: oculta el lema (y las palabras que empiecen por él) en una definición.
+const MASK = "____";
+function maskLemma(text, forms, lang) {
+  const patterns = forms.filter(Boolean).map((form) => form.normalize("NFC")
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    // En mayúsculas, ß suele escribirse SS.
+    .replace(/ß/g, lang === "de" ? "(?:ß|ss)" : "ß"));
+  if (!patterns.length) return text;
+  const regex = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(?:${patterns.join("|")})[\\p{L}\\p{M}\\p{N}]*`, "giu");
+  return text.normalize("NFC").replace(regex, MASK);
+}
+
+function firstLetter(word) {
+  return [...word.normalize("NFC")][0];
+}
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { scheduleReview, intervalLabel, wordModes, modeCounts, selectSession, validateProgress, mergeProgress, validateDeck, grammarLabels };
+  module.exports = { scheduleReview, intervalLabel, wordModes, modeCounts, selectSession, validateProgress, mergeProgress, validateDeck, grammarLabels, maskLemma, firstLetter };
 } else {
 (() => {
   const LANGUAGE_NAMES = { en: "inglés", es: "español", de: "alemán" };
@@ -165,7 +181,7 @@ if (typeof module !== "undefined" && module.exports) {
   const $ = (id) => document.getElementById(id);
   const ui = Object.fromEntries([
     "home", "session", "finished", "language", "retry", "load-status",
-    "home-title", "modes", "pending", "difficult", "session-size", "ratings", "history-status",
+    "home-title", "modes", "pending", "difficult", "session-size", "direction", "ratings", "prompt", "clue", "back-ipa", "history-status",
     "storage-status", "export-progress", "import-progress", "reset-progress", "reset-confirmation",
     "cancel-reset", "confirm-reset", "rating-summary", "back-to-modes",
     "rate-1", "rate-2", "rate-3", "rate-4", "interval-1", "interval-2", "interval-3", "interval-4",
@@ -196,6 +212,7 @@ if (typeof module !== "undefined" && module.exports) {
   try {
     const size = localStorage.getItem("vocalab-session-size");
     if (["10", "20", "30"].includes(size)) ui["session-size"].value = size;
+    if (localStorage.getItem("vocalab-direction") === "recall") ui.direction.value = "recall";
     const saved = localStorage.getItem(PROGRESS_KEY);
     if (saved) progress = validateProgress(JSON.parse(saved));
   } catch {
@@ -302,6 +319,68 @@ if (typeof module !== "undefined" && module.exports) {
     ui.difficult.disabled = difficult === 0;
   }
 
+  const currentWord = () => (index < history.length ? history[index] : words[0]);
+  const recalling = () => ui.direction.value === "recall";
+
+  function appendText(element, text) {
+    // Los guiones bajos no se leen: dar un texto equivalente al lector de pantalla.
+    text.split(MASK).forEach((part, i) => {
+      if (i) {
+        const blank = document.createElement("span");
+        blank.setAttribute("aria-hidden", "true");
+        blank.textContent = MASK;
+        const spoken = document.createElement("span");
+        spoken.className = "visually-hidden";
+        spoken.textContent = " (palabra oculta) ";
+        element.append(blank, spoken);
+      }
+      element.append(part);
+    });
+  }
+
+  function senseItem(text, examples = []) {
+    const item = document.createElement("li");
+    const definition = document.createElement("p");
+    definition.className = "definition";
+    appendText(definition, text);
+    item.append(definition);
+    for (const example of examples) {
+      const paragraph = document.createElement("p");
+      paragraph.className = "example";
+      const emphasis = document.createElement("em");
+      emphasis.textContent = example;
+      paragraph.append(emphasis);
+      item.append(paragraph);
+    }
+    return item;
+  }
+
+  function setOptional(element, text) {
+    element.textContent = text;
+    element.hidden = text.trim() === "";
+  }
+
+  // El reverso solo existe mientras se muestra: al recordar, el anverso no contiene la palabra.
+  function fillBack(word) {
+    const grammar = word ? grammarLabels(word) : { headword: "", plural: "" };
+    ui["back-headword"].textContent = grammar.headword;
+    setOptional(ui["back-ipa"], word && recalling() ? word.ipa : "");
+    setOptional(ui.grammar, grammar.plural);
+    ui.senses.replaceChildren(...(word ? word.senses.map((sense) => senseItem(sense.definition, sense.examples)) : []));
+  }
+
+  function fillFront(word) {
+    const recall = recalling();
+    setOptional(ui.headword, recall ? "" : word.word);
+    setOptional(ui.ipa, recall ? "" : word.ipa);
+    ui.pos.textContent = word.pos;
+    ui.prompt.replaceChildren(...(recall ? word.senses.map((sense) =>
+      senseItem(maskLemma(sense.definition, [word.word, word.plural], language))) : []));
+    ui.prompt.hidden = !recall;
+    setOptional(ui.clue, recall ? `Empieza por «${firstLetter(word.word)}»` : "");
+    ui.front.classList.toggle("recall", recall);
+  }
+
   function showFace(isReversed) {
     reversed = isReversed;
     // Ocultar primero: nunca se expone el reverso al cambiar de palabra.
@@ -309,45 +388,25 @@ if (typeof module !== "undefined" && module.exports) {
     ui.back.hidden = true;
     ui.front.inert = isReversed;
     ui.back.inert = !isReversed;
+    fillBack(isReversed ? currentWord() : null);
     ui[isReversed ? "back" : "front"].hidden = false;
-    ui["side-label"].textContent = isReversed ? "Acepciones y ejemplos" : "Palabra";
+    const recall = recalling();
+    ui["side-label"].textContent = isReversed ? (recall ? "Palabra" : "Acepciones y ejemplos") : (recall ? "Definición" : "Palabra");
     const canRate = isReversed && index === history.length;
     ui.ratings.hidden = !canRate;
     ui.flip.className = isReversed ? "secondary" : "primary";
     for (let rating = 1; rating <= 4; rating += 1) ui[`rate-${rating}`].disabled = !canRate;
-    ui.flip.setAttribute("aria-label", isReversed ? "Voltear: mostrar la palabra" : "Voltear: mostrar acepciones y ejemplos");
+    ui.flip.setAttribute("aria-label", isReversed
+      ? `Voltear: mostrar ${recall ? "la definición" : "la palabra"}`
+      : `Voltear: mostrar ${recall ? "la palabra" : "acepciones y ejemplos"}`);
   }
 
   function renderCard() {
-    showFace(false);
-    const word = index < history.length ? history[index] : words[0];
+    const word = currentWord();
     ui.front.lang = language;
     ui.back.lang = language;
-    ui.headword.textContent = word.word;
-    ui.ipa.textContent = word.ipa;
-    ui.ipa.hidden = word.ipa.trim() === "";
-    ui.pos.textContent = word.pos;
-    const grammar = grammarLabels(word);
-    ui["back-headword"].textContent = grammar.headword;
-    ui.grammar.textContent = grammar.plural;
-    ui.grammar.hidden = grammar.plural === "";
-    ui.senses.replaceChildren();
-    for (const sense of word.senses) {
-      const item = document.createElement("li");
-      const definition = document.createElement("p");
-      definition.className = "definition";
-      definition.textContent = sense.definition;
-      item.append(definition);
-      for (const example of sense.examples) {
-        const paragraph = document.createElement("p");
-        paragraph.className = "example";
-        const emphasis = document.createElement("em");
-        emphasis.textContent = example;
-        paragraph.append(emphasis);
-        item.append(paragraph);
-      }
-      ui.senses.append(item);
-    }
+    showFace(false);
+    fillFront(word);
     const viewingHistory = index < history.length;
     ui.counter.textContent = `${words.length} restantes · ${history.length} respuestas`;
     ui["history-status"].textContent = viewingHistory ? "Consulta de una tarjeta ya calificada. No se puede volver a calificar aquí." : "";
@@ -417,7 +476,7 @@ if (typeof module !== "undefined" && module.exports) {
     if (screen !== "session") return;
     showFace(!reversed);
     window.scrollTo(0, 0);
-    announce(reversed ? "Reverso: acepciones y ejemplos." : "Anverso.");
+    announce(!reversed ? "Anverso." : recalling() ? "Reverso: la palabra y sus acepciones." : "Reverso: acepciones y ejemplos.");
   }
 
   function navigate(direction) {
@@ -445,6 +504,11 @@ if (typeof module !== "undefined" && module.exports) {
   ui["session-size"].addEventListener("change", () => {
     try { localStorage.setItem("vocalab-session-size", ui["session-size"].value); } catch {
       ui["storage-status"].textContent = "No se pudo guardar el tamaño de sesión.";
+    }
+  });
+  ui.direction.addEventListener("change", () => {
+    try { localStorage.setItem("vocalab-direction", ui.direction.value); } catch {
+      ui["storage-status"].textContent = "No se pudo guardar el modo de práctica.";
     }
   });
   for (let rating = 1; rating <= 4; rating += 1) {

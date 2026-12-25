@@ -42,6 +42,14 @@
               <option value="30">30 palabras</option>
             </select>
           </div>
+          <div class="field">
+            <label for="direction">Practicar</label>
+            <select id="direction" aria-describedby="direction-help">
+              <option value="recognize">Reconocer la palabra</option>
+              <option value="recall">Recordar la palabra</option>
+            </select>
+          </div>
+          <p id="direction-help" class="hint">Cada palabra tiene un solo progreso: calificarla en un sentido cuenta también en el otro.</p>
           <div id="modes" class="mode-list" role="group" aria-label="Ámbitos de vocabulario"></div>
           <div class="review-shortcuts" role="group" aria-label="Repasos">
             <button id="pending" class="secondary" type="button" disabled>Repaso pendiente (0)</button>
@@ -80,9 +88,12 @@
               <h3 id="headword" class="headword"></h3>
               <p id="ipa" class="ipa"></p>
               <p id="pos" class="pos"></p>
+              <ol id="prompt" class="senses" hidden></ol>
+              <p id="clue" class="clue" lang="es" hidden></p>
             </div>
             <div id="back" class="card-face back" hidden inert>
               <h3 id="back-headword" class="back-headword"></h3>
+              <p id="back-ipa" class="ipa" hidden></p>
               <p id="grammar" class="grammar" hidden></p>
               <ol id="senses" class="senses"></ol>
             </div>

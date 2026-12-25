@@ -60,3 +60,22 @@ test("los tres mazos reales pasan la validación", () => {
     assert.ok(app.validateDeck(require(`../data/${lang}.json`), lang).length > 500, lang);
   }
 });
+
+test("máscara del lema: inglés, español y alemán", () => {
+  const mask = app.maskLemma;
+  assert.equal(mask("House rules: the household, a warehouse.", ["house"], "en"), "____ rules: the ____, a warehouse.");
+  assert.equal(mask("Acción de ARRAIGAR o arraigarse.", ["arraigar"], "es"), "Acción de ____ o ____.");
+  // Forma precompuesta en el lema y descompuesta en el texto.
+  assert.equal(mask("Un árbol y los a\u0301rboles.", ["árbol"], "es"), "Un ____ y los ____.");
+  assert.equal(mask("Ärger, ärgerlich; nicht verärgert.", ["Ärger"], "de"), "____, ____; nicht verärgert.");
+  assert.equal(mask("Die Straße, STRASSE, Straßenbau.", ["Straße"], "de"), "Die ____, ____, ____.");
+  assert.equal(mask("Plural »Bänder«: ein Band", ["Band", "Bänder"], "de"), "Plural »____«: ein ____");
+  assert.equal(mask("Übergröße", ["Größe"], "de"), "Übergröße");
+  assert.equal(mask("a (b) a.m.", ["a.m."], "en"), "a (b) ____");
+  assert.equal(mask("sin cambios", [""], "es"), "sin cambios");
+});
+
+test("pista: primera letra, también con diacríticos", () => {
+  assert.equal(app.firstLetter("Übermut"), "Ü");
+  assert.equal(app.firstLetter("a\u0301rbol"), "á");
+});
