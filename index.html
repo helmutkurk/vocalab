@@ -68,7 +68,7 @@
 
         <section id="session" aria-labelledby="session-title" hidden>
           <div class="session-heading">
-            <h2 id="session-title">Tu sesión <span id="session-language"></span></h2>
+            <h2 id="session-title"><span class="session-word">Tu sesión </span><span id="session-language"></span></h2>
             <button id="exit" class="text-button" type="button">Volver a modos</button>
           </div>
           <div class="progress-row">
@@ -86,19 +86,21 @@
               <ol id="senses" class="senses"></ol>
             </div>
           </article>
-          <nav class="card-controls" aria-label="Controles de la tarjeta">
-            <button id="previous" class="secondary" type="button">Anterior</button>
-            <button id="flip" class="primary" type="button" aria-controls="front back">Voltear</button>
-            <button id="next" class="secondary" type="button">Siguiente</button>
-          </nav>
-          <div id="ratings" class="ratings" role="group" aria-label="Calificar recuerdo" hidden>
-            <button id="rate-1" class="rating again" type="button" disabled><span>Otra vez</span><small id="interval-1"></small></button>
-            <button id="rate-2" class="rating hard" type="button" disabled><span>Difícil</span><small id="interval-2"></small></button>
-            <button id="rate-3" class="rating good" type="button" disabled><span>Bien</span><small id="interval-3"></small></button>
-            <button id="rate-4" class="rating easy" type="button" disabled><span>Fácil</span><small id="interval-4"></small></button>
-          </div>
           <p id="history-status" class="hint" role="status"></p>
           <p id="card-help" class="hint">Toca la tarjeta o pulsa Espacio para voltear. Tras voltear, 1–4 califican. ← → recorren lo ya visto; Anterior solo permite consultar.</p>
+          <div id="action-bar" class="action-bar">
+            <div id="ratings" class="ratings" role="group" aria-label="Calificar recuerdo" hidden>
+              <button id="rate-1" class="rating again" type="button" disabled><span>Otra vez</span><small id="interval-1"></small></button>
+              <button id="rate-2" class="rating hard" type="button" disabled><span>Difícil</span><small id="interval-2"></small></button>
+              <button id="rate-3" class="rating good" type="button" disabled><span>Bien</span><small id="interval-3"></small></button>
+              <button id="rate-4" class="rating easy" type="button" disabled><span>Fácil</span><small id="interval-4"></small></button>
+            </div>
+            <nav class="card-controls" aria-label="Controles de la tarjeta">
+              <button id="previous" class="secondary" type="button">Anterior</button>
+              <button id="flip" class="primary" type="button" aria-controls="front back">Voltear</button>
+              <button id="next" class="secondary" type="button">Siguiente</button>
+            </nav>
+          </div>
         </section>
 
         <section id="finished" aria-labelledby="finished-title" hidden>

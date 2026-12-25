@@ -1,7 +1,7 @@
 /* Incrementar VERSION al publicar cambios. */
 "use strict";
 
-const VERSION = "v3";
+const VERSION = "v4";
 const CACHE_PREFIX = `vocalab:${self.registration.scope}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${VERSION}`;
 const APP_FILES = [

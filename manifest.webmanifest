@@ -2,7 +2,7 @@
   "id": "./",
   "name": "vocaLab",
   "short_name": "vocaLab",
-  "description": "Sesiones de diez palabras en inglés, español o alemán.",
+  "description": "Vocabulario en inglés, español y alemán por ámbitos, con repaso espaciado.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

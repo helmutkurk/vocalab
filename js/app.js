@@ -130,7 +130,7 @@ if (typeof module !== "undefined" && module.exports) {
     "rate-1", "rate-2", "rate-3", "rate-4", "interval-1", "interval-2", "interval-3", "interval-4",
     "card", "front", "back", "headword", "ipa", "pos", "back-headword", "senses",
     "counter", "side-label", "previous", "flip", "next", "exit", "session-language",
-    "finished-title", "finished-message",
+    "finished-title", "finished-message", "action-bar",
     "announcement", "offline-status",
   ].map((id) => [id, $(id)]));
   const decks = new Map();
@@ -185,6 +185,8 @@ if (typeof module !== "undefined" && module.exports) {
   function showScreen(name) {
     screen = name;
     for (const id of ["home", "session", "finished"]) ui[id].hidden = id !== name;
+    document.documentElement.classList.toggle("in-session", name === "session");
+    window.scrollTo(0, 0);
   }
 
   function validateDeck(data, lang) {
@@ -297,6 +299,7 @@ if (typeof module !== "undefined" && module.exports) {
     ui["side-label"].textContent = isReversed ? "Acepciones y ejemplos" : "Palabra";
     const canRate = isReversed && index === history.length;
     ui.ratings.hidden = !canRate;
+    ui.flip.className = isReversed ? "secondary" : "primary";
     for (let rating = 1; rating <= 4; rating += 1) ui[`rate-${rating}`].disabled = !canRate;
     ui.flip.setAttribute("aria-label", isReversed ? "Voltear: mostrar la palabra" : "Voltear: mostrar acepciones y ejemplos");
   }
@@ -387,14 +390,16 @@ if (typeof module !== "undefined" && module.exports) {
     }
   }
 
+  // Cada tarjeta (y cada cara) empieza arriba; los controles están en la barra fija.
   function focusCard() {
     ui.card.focus({ preventScroll: true });
-    ui.card.scrollIntoView({ block: "nearest", behavior: "instant" });
+    window.scrollTo(0, 0);
   }
 
   function flipCard() {
     if (screen !== "session") return;
     showFace(!reversed);
+    window.scrollTo(0, 0);
     announce(reversed ? "Reverso: acepciones y ejemplos." : "Anverso.");
   }
 
@@ -558,6 +563,11 @@ if (typeof module !== "undefined" && module.exports) {
       ui["offline-status"].textContent = "El modo sin conexión no está disponible. Puedes seguir usando la app con conexión.";
     }
   }
+
+  // La altura de la barra varía (calificaciones, tamaño de letra): reservarla para no tapar texto.
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty("--bar-height", `${ui["action-bar"].offsetHeight}px`);
+  }).observe(ui["action-bar"]);
 
   void loadDeck();
   void prepareOffline();

@@ -103,8 +103,26 @@ select { display: block; width: 100%; cursor: pointer; }
 .senses li::marker { color: var(--accent); font-size: 0.9em; }
 .definition { margin: 0 0 10px; }
 .example { color: var(--accent); font-style: italic; margin: 8px 0 0; }
-.card-controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 16px; }
+.card-controls { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 8px; }
 .card-controls button { min-width: 0; padding-inline: 6px; font-size: 0.875rem; }
+.card-controls .primary { min-height: 56px; font-size: 1.0625rem; }
+.card-controls #previous, .card-controls #next { min-height: 44px; align-self: center; font-weight: 400; }
+.action-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2;
+  display: grid;
+  gap: 8px;
+  padding-block: 8px max(8px, env(safe-area-inset-bottom));
+  padding-inline: max(12px, env(safe-area-inset-left), (100% - 560px) / 2) max(12px, env(safe-area-inset-right), (100% - 560px) / 2);
+  background: var(--paper);
+  border-top: 1px solid var(--soft-border);
+}
+.ratings:not([hidden]) + .card-controls { grid-template-columns: 1fr 1fr 1fr; }
+.ratings:not([hidden]) + .card-controls button { min-height: 44px; font-weight: 400; }
+html.in-session { scroll-padding-bottom: calc(var(--bar-height, 160px) + 8px); }
+.in-session .app { padding-bottom: calc(var(--bar-height, 160px) + 16px); }
+.in-session .masthead { margin-bottom: 16px; padding-bottom: 12px; }
 .finish-actions { display: grid; gap: 12px; }
 footer { border-top: 1px solid var(--soft-border); margin-top: 40px; padding-top: 20px; color: var(--muted); font-size: 0.75rem; }
 footer p { margin: 0 0 8px; }
@@ -119,11 +137,22 @@ footer p { margin: 0 0 8px; }
   .app { padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); }
   .card-face { padding: 24px 20px; }
 }
+@media (max-width: 600px), (max-height: 600px) {
+  .in-session .app { padding-top: max(8px, env(safe-area-inset-top)); }
+  .in-session .masthead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: -1px; padding: 0; border: 0; }
+  .session-heading { flex-wrap: nowrap; margin-bottom: 0; gap: 8px; }
+  .session-heading h2 { min-width: 0; font-size: 0.875rem; }
+  .session-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .session-heading button { flex: none; min-height: 44px; padding-block: 4px; font-size: 0.875rem; }
+  .progress-row p { margin-bottom: 6px; font-size: 0.8125rem; }
+  .front { min-height: min(300px, 45vh); }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 @media (forced-colors: active) {
   button, select, .card { border: 1px solid ButtonText; }
+  .action-bar { border-top-color: CanvasText; background: Canvas; }
   :focus-visible { outline-color: Highlight; }
 }
 
@@ -140,10 +169,10 @@ input[type="file"] { width: 100%; min-width: 0; min-height: 48px; font: inherit;
 input::file-selector-button { min-height: 44px; cursor: pointer; margin-right: 8px; }
 .reset-confirmation { border: 1px solid var(--border); border-radius: 8px; margin-top: 16px; padding: 16px; }
 .reset-confirmation button { width: 100%; margin-top: 8px; }
-.ratings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 16px; }
-.rating { min-width: 0; min-height: 64px; padding: 8px 2px; font-size: 0.8125rem; }
+.ratings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.rating { min-width: 0; min-height: 56px; padding: 6px 2px; font-size: 0.8125rem; }
 .rating span, .rating small { display: block; }
-.rating small { font-size: 0.75rem; font-weight: 400; margin-top: 4px; }
+.rating small { font-size: 0.75rem; font-weight: 400; margin-top: 2px; }
 .rating.again { background: #f6e9ed; color: #782f43; border-color: #965769; }
 .rating.hard { background: #f3ecdf; color: #684c21; border-color: #917548; }
 .rating.good { background: #e8efe9; color: #315b41; border-color: #5b7d64; }
